@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="ChronoPulse">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#1a1430"/>
+      <stop offset="100%" stop-color="#070812"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3cf0ff"/>
+      <stop offset="100%" stop-color="#b56bff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="86" fill="none" stroke="url(#ring)" stroke-width="8" filter="url(#glow)"/>
+  <circle cx="128" cy="128" r="62" fill="none" stroke="#b56bff" stroke-width="3" opacity="0.85"/>
+  <g stroke="#d9fbff" stroke-width="3" stroke-linecap="round">
+    <line x1="128" y1="48" x2="128" y2="58"/>
+    <line x1="128" y1="198" x2="128" y2="208"/>
+    <line x1="48" y1="128" x2="58" y2="128"/>
+    <line x1="198" y1="128" x2="208" y2="128"/>
+  </g>
+  <line x1="128" y1="128" x2="128" y2="78" stroke="#5cf2ff" stroke-width="6" stroke-linecap="round"/>
+  <line x1="128" y1="128" x2="168" y2="142" stroke="#d2a6ff" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="128" cy="128" r="7" fill="#ffffff"/>
+  <path d="M62 156 C 86 132, 104 176, 128 150 S 170 128, 194 154" fill="none" stroke="#ff4fa3" stroke-width="4" stroke-linecap="round" filter="url(#glow)"/>
+</svg>

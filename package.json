@@ -1,0 +1,111 @@
+{
+  "name": "chrono-pulse",
+  "version": "1.0.0",
+  "description": "ChronoPulse — напоминания, планировщик дат и автоматические тревоги от arach tech",
+  "author": "arach tech",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "generate:sounds": "node scripts/generate-sounds.mjs",
+    "generate:assets": "node scripts/generate-assets.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.electron.json",
+    "test": "vitest run",
+    "build:renderer": "vite build",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build": "npm run generate:sounds && npm run generate:assets && npm run build:renderer && npm run build:electron",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "screenshot": "node scripts/screenshot.mjs"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.arachtech.chronopulse",
+    "productName": "ChronoPulse",
+    "copyright": "Copyright © 2026 arach tech",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "assets/sounds",
+        "to": "sounds",
+        "filter": ["**/*.wav"]
+      },
+      {
+        "from": "assets/tray-icon.png",
+        "to": "tray-icon.png"
+      },
+      {
+        "from": "assets/logo.svg",
+        "to": "logo.svg"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "${productName}-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ChronoPulse",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "ChronoPulse-Setup-${version}.exe",
+      "displayLanguageSelector": false,
+      "language": "1049"
+    },
+    "portable": {
+      "artifactName": "ChronoPulse-Portable-${version}.exe"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Johny-Silverhand",
+        "repo": "chrono-pulse"
+      }
+    ]
+  }
+}
