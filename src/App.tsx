@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getApi, isMockRuntime } from './api'
+import { playPreviewSound, stopPreviewSound } from './preview'
 import { blankReminder } from '../shared/defaults'
 import {
   MONTHS_RU,
@@ -63,10 +64,17 @@ export default function App() {
     void api.getUpdateStatus().then(setUpdate)
     const offState = api.onState(setData)
     const offUpd = api.onUpdateStatus(setUpdate)
+    const offPreview = api.onSoundPreview((payload) => {
+      void playPreviewSound(payload.url, payload.volume)
+    })
+    const offStop = api.onSoundStop(() => stopPreviewSound())
     const timer = window.setInterval(() => setNow(new Date()), 250)
     return () => {
       offState()
       offUpd()
+      offPreview()
+      offStop()
+      stopPreviewSound()
       window.clearInterval(timer)
     }
   }, [])
@@ -102,6 +110,7 @@ export default function App() {
 
   const openNew = (date = selectedDate) => {
     const draft = blankReminder(now)
+    draft.soundId = data.settings.defaultSoundId
     if (draft.schedule.type === 'once') {
       draft.schedule = { type: 'once', at: `${formatDate(date)}T${formatTime(new Date(now.getTime() + 3600_000))}` }
     }
@@ -381,6 +390,12 @@ export default function App() {
                   <div className="timer-presets">
                     <button className="ghost" onClick={() => void api.playSound(sound.id)}>
                       Слушать
+                    </button>
+                    <button
+                      className={data.settings.defaultSoundId === sound.id ? 'chip active' : 'chip'}
+                      onClick={() => void api.updateSettings({ defaultSoundId: sound.id }).then(setData)}
+                    >
+                      По умолчанию
                     </button>
                     <button className="danger" onClick={() => void api.deleteCustomSound(sound.id).then(setData)}>
                       Удалить

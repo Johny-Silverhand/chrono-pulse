@@ -1,5 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AlarmPayload, AppData, AppSettings, ChronoApi, CountdownTimer, Reminder, UpdateStatus } from '../shared/types'
+import type {
+  AlarmPayload,
+  AppData,
+  AppSettings,
+  ChronoApi,
+  CountdownTimer,
+  Reminder,
+  SoundPreviewPayload,
+  UpdateStatus,
+} from '../shared/types'
 
 const api: ChronoApi = {
   getState: () => ipcRenderer.invoke('state:get'),
@@ -40,6 +49,16 @@ const api: ChronoApi = {
     const listener = (_event: unknown, payload: AlarmPayload) => cb(payload)
     ipcRenderer.on('alarm:preview', listener)
     return () => ipcRenderer.removeListener('alarm:preview', listener)
+  },
+  onSoundPreview: (cb: (payload: SoundPreviewPayload) => void) => {
+    const listener = (_event: unknown, payload: SoundPreviewPayload) => cb(payload)
+    ipcRenderer.on('sound:preview', listener)
+    return () => ipcRenderer.removeListener('sound:preview', listener)
+  },
+  onSoundStop: (cb: () => void) => {
+    const listener = () => cb()
+    ipcRenderer.on('sound:stop', listener)
+    return () => ipcRenderer.removeListener('sound:stop', listener)
   },
 }
 
