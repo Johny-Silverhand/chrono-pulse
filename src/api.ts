@@ -1,4 +1,6 @@
 import { createMockData } from './mock'
+import { playPreviewSound, stopPreviewSound } from './preview'
+import { removeCustomSound, sanitizeDefaultSoundId } from '../shared/sounds'
 import type { AppData, ChronoApi, CountdownTimer, Reminder } from '../shared/types'
 import { createTimerId } from '../shared/defaults'
 
@@ -80,7 +82,9 @@ function createMockApi(): ChronoApi {
       return emit()
     },
     updateSettings: async (patch) => {
-      mockState = { ...mockState, settings: { ...mockState.settings, ...patch } }
+      const settings = { ...mockState.settings, ...patch }
+      settings.defaultSoundId = sanitizeDefaultSoundId(settings.defaultSoundId, mockState.customSounds)
+      mockState = { ...mockState, settings }
       return emit()
     },
     clearHistory: async () => {
@@ -101,13 +105,16 @@ function createMockApi(): ChronoApi {
     playSound: async (soundId) => {
       const file = soundId.startsWith('custom_') ? null : `./sounds/${soundId}.wav`
       if (!file) return
-      const audio = new Audio(file)
-      audio.volume = mockState.settings.defaultVolume / 100
-      void audio.play()
+      await playPreviewSound(file, mockState.settings.defaultVolume)
     },
-    stopSound: async () => undefined,
+    stopSound: async () => {
+      stopPreviewSound()
+    },
     pickCustomSound: async () => mockState,
-    deleteCustomSound: async () => mockState,
+    deleteCustomSound: async (id) => {
+      mockState = removeCustomSound(mockState, id)
+      return emit()
+    },
     getSoundUrl: async (soundId) => `./sounds/${soundId}.wav`,
     checkUpdates: async () => ({ state: 'not-available', message: 'Установлена актуальная версия 1.0.0' }),
     installUpdate: async () => undefined,
@@ -119,6 +126,8 @@ function createMockApi(): ChronoApi {
     },
     onUpdateStatus: () => () => undefined,
     onAlarm: () => () => undefined,
+    onSoundPreview: () => () => undefined,
+    onSoundStop: () => () => undefined,
   }
 }
 

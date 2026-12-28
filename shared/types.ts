@@ -174,6 +174,11 @@ export interface UpdateStatus {
   message?: string
 }
 
+export interface SoundPreviewPayload {
+  url: string
+  volume: number
+}
+
 export interface ChronoApi {
   getState: () => Promise<AppData>
   saveReminder: (reminder: Reminder) => Promise<AppData>
@@ -201,6 +206,8 @@ export interface ChronoApi {
   onState: (cb: (data: AppData) => void) => () => void
   onUpdateStatus: (cb: (status: UpdateStatus) => void) => () => void
   onAlarm: (cb: (payload: AlarmPayload) => void) => () => void
+  onSoundPreview: (cb: (payload: SoundPreviewPayload) => void) => () => void
+  onSoundStop: (cb: () => void) => () => void
 }
 
 export interface AlarmApi {

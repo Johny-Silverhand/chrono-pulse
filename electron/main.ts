@@ -16,6 +16,13 @@ import path from 'node:path'
 import { DATA_FILE_NAME, createHistoryId, createTimerId, emptyData } from '../shared/defaults'
 import { loadAppData, saveAppData } from '../shared/persistence'
 import { detectMissedAlarms, getDueOccurrence, markFired, snoozeReminder } from '../shared/scheduler'
+import {
+  FALLBACK_SOUND_ID,
+  audioMimeType,
+  clampVolumePercent,
+  removeCustomSound,
+  sanitizeDefaultSoundId,
+} from '../shared/sounds'
 import type {
   AlarmPayload,
   AppData,
@@ -85,18 +92,40 @@ function builtinFile(soundId: string): string | null {
 function customFile(soundId: string): string | null {
   const found = data.customSounds.find((s) => s.id === soundId)
   if (!found) return null
-  return path.join(customSoundsDir(), found.filename)
+  const filePath = path.join(customSoundsDir(), found.filename)
+  return fs.existsSync(filePath) ? filePath : null
 }
 
 function resolveSoundPath(soundId: string): string {
-  return customFile(soundId) || builtinFile(soundId) || builtinFile(data.settings.defaultSoundId) || path.join(soundsDir(), 'gentle-chime.wav')
+  return (
+    customFile(soundId) ||
+    builtinFile(soundId) ||
+    customFile(data.settings.defaultSoundId) ||
+    builtinFile(data.settings.defaultSoundId) ||
+    path.join(soundsDir(), `${FALLBACK_SOUND_ID}.wav`)
+  )
 }
 
 function soundUrl(soundId: string): string {
-  const file = path.basename(resolveSoundPath(soundId))
-  const custom = data.customSounds.find((s) => s.id === soundId)
-  if (custom) return `chronopulse://custom/${encodeURIComponent(custom.filename)}`
+  const resolvedId = customFile(soundId) || builtinFile(soundId) ? soundId : sanitizeDefaultSoundId(data.settings.defaultSoundId, data.customSounds)
+  const custom = data.customSounds.find((s) => s.id === resolvedId)
+  if (custom && customFile(custom.id)) {
+    return `chronopulse://custom/${encodeURIComponent(custom.filename)}`
+  }
+  const file = path.basename(resolveSoundPath(resolvedId))
   return `chronopulse://sound/${encodeURIComponent(file)}`
+}
+
+function sendSoundStop(): void {
+  mainWindow?.webContents.send('sound:stop')
+}
+
+function sendSoundPreview(soundId: string, volume = data.settings.defaultVolume): void {
+  sendSoundStop()
+  mainWindow?.webContents.send('sound:preview', {
+    url: soundUrl(soundId),
+    volume: clampVolumePercent(volume),
+  })
 }
 
 function applyLoginSettings(settings: AppSettings): void {
@@ -456,7 +485,7 @@ function registerProtocol(): void {
       return new Response('Not found', { status: 404 })
     }
     return new Response(fs.readFileSync(filePath), {
-      headers: { 'content-type': filePath.endsWith('.mp3') ? 'audio/mpeg' : filePath.endsWith('.ogg') ? 'audio/ogg' : 'audio/wav' },
+      headers: { 'content-type': audioMimeType(filePath) },
     })
   })
 }
@@ -549,6 +578,8 @@ function registerIpc(): void {
   })
   ipcMain.handle('settings:update', (_e, patch: Partial<AppSettings>) => {
     data.settings = { ...data.settings, ...patch }
+    data.settings.defaultSoundId = sanitizeDefaultSoundId(data.settings.defaultSoundId, data.customSounds)
+    data.settings.defaultVolume = clampVolumePercent(data.settings.defaultVolume)
     applyLoginSettings(data.settings)
     persist()
     return data
@@ -572,11 +603,11 @@ function registerIpc(): void {
     return data
   })
   ipcMain.handle('sound:url', (_e, soundId: string) => soundUrl(soundId))
-  ipcMain.handle('sound:play', async (_e, soundId: string) => {
-    mainWindow?.webContents.send('sound:preview', { url: soundUrl(soundId), volume: data.settings.defaultVolume })
+  ipcMain.handle('sound:play', async (_e, soundId: string, volume?: number) => {
+    sendSoundPreview(soundId, volume ?? data.settings.defaultVolume)
   })
   ipcMain.handle('sound:stop', () => {
-    mainWindow?.webContents.send('sound:stop')
+    sendSoundStop()
   })
   ipcMain.handle('sound:pick', async () => {
     const result = await dialog.showOpenDialog(mainWindow!, {
@@ -607,7 +638,7 @@ function registerIpc(): void {
     if (found) {
       const file = path.join(customSoundsDir(), found.filename)
       if (fs.existsSync(file)) fs.unlinkSync(file)
-      data.customSounds = data.customSounds.filter((s) => s.id !== id)
+      data = removeCustomSound(data, id)
       persist()
     }
     return data

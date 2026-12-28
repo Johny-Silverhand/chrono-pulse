@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { emptyData } from './defaults'
+import { sanitizeDefaultSoundId } from './sounds'
 import type { AppData } from './types'
 
 export function atomicWriteFile(filePath: string, contents: string): void {
@@ -43,7 +44,14 @@ export function loadAppData(filePath: string, now = new Date(), packagedWindows 
       history: Array.isArray(parsed.history) ? parsed.history : [],
       customSounds: Array.isArray(parsed.customSounds) ? parsed.customSounds : [],
       pendingMissed: Array.isArray(parsed.pendingMissed) ? parsed.pendingMissed : [],
-      settings: { ...base.settings, ...(parsed.settings ?? {}) },
+      settings: {
+        ...base.settings,
+        ...(parsed.settings ?? {}),
+        defaultSoundId: sanitizeDefaultSoundId(
+          parsed.settings?.defaultSoundId ?? base.settings.defaultSoundId,
+          Array.isArray(parsed.customSounds) ? parsed.customSounds : [],
+        ),
+      },
       lastTickAt: parsed.lastTickAt || base.lastTickAt,
     }
   } catch {
